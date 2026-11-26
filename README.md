@@ -384,15 +384,10 @@ Alt-drag a box to pick every point inside it. Delete removes the picked points.
 ## Releases
 
 Downloads are built by GitHub Actions (`.github/workflows/release.yml`) for Windows, macOS and Linux. To publish a
-new version, update `version` in `Cargo.toml` and the notes in `.github/release-notes.md`, then push a tag:
-
-```sh
-git tag v0.2.0
-git push origin v0.2.0
-```
-
-The workflow builds the three downloads and attaches them to a GitHub release for that tag. Every push to `main` also
-runs the `toile-core` tests (`.github/workflows/ci.yml`).
+new version, raise `version` under `[workspace.package]` in `Cargo.toml`, update `.github/release-notes.md`, and push
+to `main`: when that version has no release yet, the workflow builds the three downloads and publishes release
+`vX.Y.Z` with them. (Pushing a `vX.Y.Z` tag, or running the workflow from the Actions tab, works too.) Every push to
+`main` also runs the `toile-core` tests (`.github/workflows/ci.yml`).
 
 ## License
 

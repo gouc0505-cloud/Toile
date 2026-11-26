@@ -1,22 +1,50 @@
 # Builds Toile for Windows, macOS and Linux and attaches the downloads to a GitHub release.
-# Runs when a version tag is pushed (e.g. `git tag v0.2.0 && git push origin v0.2.0`),
-# or by hand from the Actions tab (pick a tag that already exists).
+#
+# A release happens when:
+# - a push to main carries a version in Cargo.toml that has no release yet (bump `version`
+#   under [workspace.package], update .github/release-notes.md, push: release vX.Y.Z appears), or
+# - a version tag is pushed (`git tag v0.2.0 && git push origin v0.2.0`), or
+# - you run it by hand from the Actions tab.
 name: Release
 
 on:
   push:
+    branches: [main]
     tags: ["v*"]
   workflow_dispatch:
-    inputs:
-      tag:
-        description: "Tag to build and release (e.g. v0.1.0)"
-        required: true
 
 permissions:
   contents: write
 
 jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.v.outputs.tag }}
+      go: ${{ steps.v.outputs.go }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: v
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ "${{ github.ref_type }}" = "tag" ]; then
+            TAG="${{ github.ref_name }}"
+          else
+            VERSION=$(sed -n '/^\[workspace.package\]/,/^\[/s/^version *= *"\(.*\)"/\1/p' Cargo.toml | head -1)
+            TAG="v$VERSION"
+          fi
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          if [ "${{ github.event_name }}" = "push" ] && [ "${{ github.ref_type }}" = "branch" ] && gh release view "$TAG" --repo "${{ github.repository }}" >/dev/null 2>&1; then
+            echo "Release $TAG already exists: nothing to do."
+            echo "go=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "go=true" >> "$GITHUB_OUTPUT"
+          fi
+
   build:
+    needs: plan
+    if: needs.plan.outputs.go == 'true'
     strategy:
       fail-fast: false
       matrix:
@@ -29,11 +57,9 @@ jobs:
             asset: Toile-linux-x64.tar.gz
     runs-on: ${{ matrix.os }}
     env:
-      TAG: ${{ github.event.inputs.tag || github.ref_name }}
+      TAG: ${{ needs.plan.outputs.tag }}
     steps:
       - uses: actions/checkout@v4
-        with:
-          ref: ${{ env.TAG }}
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
 
@@ -88,6 +114,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ env.TAG }}
+          target_commitish: ${{ github.sha }}
           name: Toile ${{ env.TAG }}
           body_path: .github/release-notes.md
           files: ${{ matrix.asset }}
