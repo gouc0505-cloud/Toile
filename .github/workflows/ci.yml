@@ -1,0 +1,17 @@
+# Runs the core tests (drafting, meshing, cloth solver, I/O) on every push and pull request.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Test toile-core
+        run: cargo test --release -p toile-core

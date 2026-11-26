@@ -1,0 +1,17 @@
+[package]
+name = "toile-app"
+description = "Toile desktop studio: pattern drafting and 3D garment simulation."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "toile"
+path = "src/main.rs"
+
+[dependencies]
+toile-core = { path = "../toile-core" }
+eframe = "=0.29.1"
+rfd = "0.15"
+# decodes reference images (PNG, JPEG, WebP, BMP, GIF)
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "webp", "bmp", "gif"] }
